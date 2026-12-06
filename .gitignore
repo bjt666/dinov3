@@ -1,0 +1,10 @@
+/dataset/
+/weights/
+/vendor/
+/outputs/
+/.venv/
+__pycache__/
+*.py[cod]
+*.pt
+*.pth
+*.safetensors

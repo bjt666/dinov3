@@ -1,0 +1,5 @@
+numpy==1.26.4
+tifffile==2024.9.20
+termcolor==3.1.0
+torchmetrics==1.7.4
+tqdm==4.66.5
