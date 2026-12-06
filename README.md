@@ -6,19 +6,16 @@
 
 ## 环境
 
-可以在已有 AutoDL 实例上另建 Conda 环境。安装 PyTorch 2.7.1 的 cu118 发行包，现有 SegFormer 环境可继续使用。
+新建 AutoDL 实例时选择 **PyTorch 2.8.0 / Python 3.12（Ubuntu 22.04）/ CUDA 12.8** 的基础镜像。项目直接使用镜像默认的 `python`、PyTorch 和 torchvision。Meta DINOv3 要求 Python 3.11 或更新版本、PyTorch 2.7.1 或更新版本。
 
 ```bash
 cd /root/dinov3
-source /root/miniconda3/etc/profile.d/conda.sh
-conda create -y -n gf16-dinov3 python=3.11 pip
-conda activate gf16-dinov3
 bash setup.sh
 ```
 
-`setup.sh` 拉取固定版本的 Meta DINOv3 到 `vendor/dinov3`，并检查 CUDA。训练直接读取本地代码、数据和权重。环境打包前可用 `conda env list` 检查新环境路径。
+`setup.sh` 先检查镜像的 Python、PyTorch、torchvision 和 GPU，再拉取固定版本的 Meta DINOv3 到 `vendor/dinov3`。项目依赖通过 `pip --no-deps` 安装，保留镜像原有的 PyTorch、torchvision 和 CUDA。训练直接读取本地代码、数据和权重。
 
-环境参考 [Meta DINOv3](https://github.com/facebookresearch/dinov3#installation) 和 [PyTorch 2.7.1 安装说明](https://pytorch.org/get-started/previous-versions/#v271)。
+环境参考 [AutoDL 基础镜像](https://www.autodl.com/docs/base_config/) 和 [Meta DINOv3](https://github.com/facebookresearch/dinov3#installation)。
 
 ## 权重和数据
 
@@ -30,8 +27,6 @@ bash setup.sh
 
 ```bash
 cd /root/dinov3
-source /root/miniconda3/etc/profile.d/conda.sh
-conda activate gf16-dinov3
 
 DATA=/root/segformer/dataset
 WEIGHTS=/root/dinov3/weights/dinov3_vitl16_pretrain_sat493m-eadcf0ff.pth

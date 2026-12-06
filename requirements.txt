@@ -1,5 +1,8 @@
-numpy==1.26.4
+# PyTorch and torchvision come from the GPU image. setup.sh uses --no-deps.
+numpy>=1.26.4,<3
 tifffile==2024.9.20
 termcolor==3.1.0
 torchmetrics==1.7.4
+lightning-utilities>=0.8,<1
+packaging>=22
 tqdm==4.66.5

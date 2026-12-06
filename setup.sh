@@ -2,7 +2,30 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
-python -c 'import sys; assert sys.version_info[:2] == (3, 11), "Activate the Python 3.11 environment first"'
+python - <<'PY'
+import re
+import sys
+
+if sys.version_info < (3, 11):
+    raise SystemExit("Python 3.11 or newer is required. On AutoDL select PyTorch 2.8.0 / Python 3.12 / CUDA 12.8.")
+
+try:
+    import torch
+    import torchvision
+except (ImportError, OSError, RuntimeError) as error:
+    raise SystemExit(f"The image needs working PyTorch and torchvision: {error}") from error
+
+version = re.match(r"(\d+)\.(\d+)\.(\d+)", torch.__version__)
+if version is None or tuple(map(int, version.groups())) < (2, 7, 1):
+    raise SystemExit(f"PyTorch 2.7.1 or newer is required. Found {torch.__version__}.")
+
+if not torch.cuda.is_available():
+    raise SystemExit("CUDA is unavailable. Start the AutoDL instance in GPU mode and check nvidia-smi.")
+
+print(f"Using image runtime: Python {sys.version.split()[0]}, PyTorch {torch.__version__}, "
+      f"torchvision {torchvision.__version__}, CUDA {torch.version.cuda}, {torch.cuda.get_device_name(0)}")
+print(f"BF16 support: {torch.cuda.is_bf16_supported()}")
+PY
 
 META_REVISION=6876159a11b4df116f30f667f8c9888617df0751
 META_DIR=vendor/dinov3
@@ -24,21 +47,14 @@ if [ "$(git -C "$META_DIR" rev-parse --verify HEAD 2>/dev/null || true)" != "$ME
     git -C "$META_DIR" checkout --detach FETCH_HEAD
 fi
 
-python -m pip install "pip>=24.3" "typing-extensions==4.15.0"
-python -m pip install "torch==2.7.1+cu118" "torchvision==0.22.1+cu118" \
-    --extra-index-url https://download.pytorch.org/whl/cu118
-python -m pip install -r requirements.txt
+# requirements.txt lists the needed packages outside the image runtime.
+# Keep dependency resolution from fetching or replacing the image's PyTorch stack.
+python -m pip install --no-deps -r requirements.txt
 python - <<'PY'
-import torch
-
 from model import _use_local_meta_source
 
 _use_local_meta_source()
 from dinov3.eval.segmentation.models.backbone.dinov3_adapter import DINOv3_Adapter
 
-if not torch.cuda.is_available():
-    raise SystemExit("CUDA is unavailable. Check that AutoDL is running in GPU mode and inspect nvidia-smi.")
-print(f"PyTorch {torch.__version__}, CUDA {torch.version.cuda}, {torch.cuda.get_device_name(0)}")
-print(f"BF16 support: {torch.cuda.is_bf16_supported()}")
 print(f"Meta Adapter loaded: {DINOv3_Adapter.__name__}")
 PY
