@@ -6,7 +6,7 @@ import argparse
 from pathlib import Path
 
 from experiment import (
-    build_loader, evaluate_loader, load_checkpoint, restore_adapter_state, select_device,
+    build_loader, evaluate_loader, load_checkpoint, load_inference_model, select_device,
     select_precision, write_csv, write_json,
 )
 from gf16_data.dataset import PairedTiffDataset, build_manifest, file_sha256
@@ -43,13 +43,7 @@ def main() -> None:
     manifest = build_manifest(args.data_root, (args.split,))
     loader = build_loader(dataset, 1, args.workers, device, config["seed"])
 
-    from model import build_model
-
-    model = build_model(args.weights, fusion_channels=config["fusion_channels"])
-    if model.backbone_sha256 != config["weights_sha256"]:
-        raise ValueError("The SAT-493M weight file differs from the one recorded at training time.")
-    restore_adapter_state(model, checkpoint["adapter_state"])
-    model.to(device)
+    model = load_inference_model(args.weights, checkpoint, device)
     metrics, rows = evaluate_loader(model, loader, device, precision, config["input_scale"],
                                     config["lovasz_weight"], args.split)
     output = args.output_dir or args.checkpoint.resolve().parent.parent / "evaluation" / args.split

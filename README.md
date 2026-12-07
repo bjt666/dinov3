@@ -67,3 +67,21 @@ bash run.sh --low-lr "$DATA" "$WEIGHTS" \
 训练曲线位于 `$RUN/metrics.csv`。测试总体指标和逐图指标分别位于 `$RUN/evaluation/test/metrics.json` 和 `$RUN/evaluation/test/per_image_metrics.csv`。训练权重仅保存 Adapter 与融合头的状态，后续评估还需要同一份 SAT-493M 权重。
 
 Meta 源码的可变形注意力前向使用 PyTorch 网格采样。本项目沿用该运算，通过 PyTorch 自动求导训练 Adapter，无需另编译 CUDA 扩展。
+
+## 整景 TIFF 滑窗预测
+
+从一张原始 B/G/R/NIR 四波段 TIFF 生成同尺寸的马尾藻掩膜。脚本从训练检查点读取波段索引、归一化、训练输入倍率和推理精度，并加载训练时使用的 SAT-493M 骨干权重。整景预测单独安装 Rasterio。
+
+```bash
+cd /root/dinov3
+python -m pip install --only-binary=:all: -r requirements-mosaic.txt
+
+python predict_mosaic.py \
+    --weights /root/dinov3/weights/dinov3_vitl16_pretrain_sat493m-eadcf0ff.pth \
+    --checkpoint /root/dinov3/outputs/gf16m_sat_lr2e4_b8_s42/checkpoints/best.pt \
+    --input /root/dinov3/data/gf_scene.tif \
+    --output /root/dinov3/outputs/gf_scene_dinov3_mask.tif \
+    --save-probabilities
+```
+
+将 `--checkpoint` 和 `--input` 改为实际文件路径。默认窗口是 256×256，步长 192。重叠区融合前景概率后按 0.5 阈值生成掩膜。输出继承原图的像元网格和空间参考，像素值为 0（背景）、255（马尾藻）、127（无数据）。设置 `--save-probabilities` 可额外输出文件名带 `_probability` 的前景概率 TIFF。已有输出请换用新的文件名。

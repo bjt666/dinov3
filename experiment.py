@@ -56,17 +56,22 @@ def build_loader(dataset, batch_size: int, workers: int, device: torch.device, s
     )
 
 
-def forward_scores(model, images: torch.Tensor, masks: torch.Tensor, device: torch.device,
-                   precision: str, input_scale: int) -> torch.Tensor:
+def predict_logits(model, images: torch.Tensor, device: torch.device, precision: str,
+                   input_scale: int, output_size: torch.Size) -> torch.Tensor:
     if input_scale != 1:
         images = F.interpolate(images, scale_factor=input_scale, mode="bilinear", align_corners=False)
     dtype = torch.float16 if precision == "fp16" else torch.bfloat16
     with torch.autocast(device.type, dtype=dtype, enabled=precision != "off"):
         scores = model(images)
     scores = scores.float()
-    if scores.shape[-2:] != masks.shape[-2:]:
-        scores = F.interpolate(scores, size=masks.shape[-2:], mode="bilinear", align_corners=False)
+    if scores.shape[-2:] != output_size:
+        scores = F.interpolate(scores, size=output_size, mode="bilinear", align_corners=False)
     return scores
+
+
+def forward_scores(model, images: torch.Tensor, masks: torch.Tensor, device: torch.device,
+                   precision: str, input_scale: int) -> torch.Tensor:
+    return predict_logits(model, images, device, precision, input_scale, masks.shape[-2:])
 
 
 def segmentation_loss(scores: torch.Tensor, masks: torch.Tensor, lovasz_weight: float) -> torch.Tensor:
@@ -167,3 +172,14 @@ def load_checkpoint(path: Path) -> dict:
     if checkpoint.get("version") != CHECKPOINT_VERSION:
         raise ValueError(f"Unsupported checkpoint format: {path}")
     return checkpoint
+
+
+def load_inference_model(weights: Path, checkpoint: dict, device: torch.device):
+    from model import build_model
+
+    config = checkpoint["config"]
+    model = build_model(weights, fusion_channels=config["fusion_channels"])
+    if model.backbone_sha256 != config["weights_sha256"]:
+        raise ValueError("The SAT-493M weight file differs from the one recorded at training time.")
+    restore_adapter_state(model, checkpoint["adapter_state"])
+    return model.to(device).eval()
