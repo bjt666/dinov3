@@ -47,6 +47,23 @@ python evaluate.py --data-root "$DATA" --weights "$WEIGHTS" \
 
 要续训，在原训练参数后加 `--resume "$RUN/checkpoints/last.pt"`。要跑 512 输入或增加 Lovász，请使用新的输出目录，并添加 `--input-scale 2` 或 `--lovasz-weight 0.1`。
 
+## 低学习率对照
+
+使用同一份 SAT-493M 权重重新训练 Adapter 和分割头，学习率由 `6e-4` 调为 `2e-4`。其余默认训练设置沿用基线。训练中间的验证指标保存在 `outputs/gf16m_sat_lr2e4_s42/metrics.csv`。训练结束自动用最佳权重复评验证集，结果保存在 `outputs/gf16m_sat_lr2e4_s42/evaluation/val/metrics.json`。
+
+```bash
+bash run.sh --low-lr "$DATA" "$WEIGHTS"
+```
+
+续训这一组时保留 `--low-lr` 选项。
+
+```bash
+bash run.sh --low-lr "$DATA" "$WEIGHTS" \
+    --resume outputs/gf16m_sat_lr2e4_s42/checkpoints/last.pt
+```
+
+## 输出文件
+
 训练曲线位于 `$RUN/metrics.csv`。测试总体指标和逐图指标分别位于 `$RUN/evaluation/test/metrics.json` 和 `$RUN/evaluation/test/per_image_metrics.csv`。训练权重仅保存 Adapter 与融合头的状态，后续评估还需要同一份 SAT-493M 权重。
 
 Meta 源码的可变形注意力前向使用 PyTorch 网格采样。本项目沿用该运算，通过 PyTorch 自动求导训练 Adapter，无需另编译 CUDA 扩展。
