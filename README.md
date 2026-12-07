@@ -13,7 +13,9 @@ cd /root/dinov3
 bash setup.sh
 ```
 
-`setup.sh` 先检查镜像的 Python、PyTorch、torchvision 和 GPU，再拉取固定版本的 Meta DINOv3 到 `vendor/dinov3`。项目依赖通过 `pip --no-deps` 安装，保留镜像原有的 PyTorch、torchvision 和 CUDA。训练直接读取本地代码、数据和权重。
+`setup.sh` 先检查镜像的 Python、PyTorch、torchvision 和 GPU，再用 GitHub 官方压缩包准备固定版本的 Meta DINOv3 源码。项目依赖通过 `pip --no-deps` 安装，保留镜像原有的 PyTorch、torchvision 和 CUDA。训练直接读取本地代码、数据和权重。
+
+如果服务器连接 GitHub 不稳定，可以在本地下载 [同一版本的 Meta 源码压缩包](https://codeload.github.com/facebookresearch/dinov3/tar.gz/6876159a11b4df116f30f667f8c9888617df0751)，上传后运行 `META_DINOV3_ARCHIVE=/root/dinov3-source.tar.gz bash setup.sh`。
 
 环境参考 [AutoDL 基础镜像](https://www.autodl.com/docs/base_config/) 和 [Meta DINOv3](https://github.com/facebookresearch/dinov3#installation)。
 
